@@ -144,11 +144,26 @@ export function createScene(container, { onSelect }) {
       byWriter.get(ev.writer).push(ev);
       const color = new THREE.Color(EVENT_TYPES[ev.type]?.color ?? '#64748b');
 
-      if (ev.type === 0) {  // connectivity beacon: small puck on the floor
-        const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16),
-          new THREE.MeshStandardMaterial({ color: ev.lost ? 0x000000 : color }));
-        puck.position.copy(toScene(ev.x, ev.y, 0.03));
-        markers.add(puck);
+      if (ev.type === 0) {  // connectivity beacon: box on the floor, light on top, its number
+        const beacon = new THREE.Group();
+        beacon.position.copy(toScene(ev.x, ev.y));
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.16),
+          new THREE.MeshStandardMaterial({ color: ev.lost ? 0x000000 : 0x111827 }));
+        box.position.y = 0.06;
+        const light = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12),
+          new THREE.MeshStandardMaterial({ color: ev.lost ? 0x444444 : 0x22c55e,
+            emissive: ev.lost ? 0x000000 : 0x22c55e, emissiveIntensity: 0.9 }));
+        light.position.y = 0.16;
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32),
+          new THREE.MeshBasicMaterial({ color: ev.lost ? 0x000000 : 0x22c55e, side: THREE.DoubleSide,
+            transparent: true, opacity: 0.8 }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.02;
+        ring.userData.pulse = !ev.lost;
+        const label = tag(`B${ev.seq}${ev.lost ? ' lost' : ''}`, `tag3d beacon${ev.lost ? ' lost' : ''}`);
+        label.position.set(0, 0.45, 0);
+        beacon.add(box, light, ring, label);
+        markers.add(beacon);
         continue;
       }
       const pin = new THREE.Group();

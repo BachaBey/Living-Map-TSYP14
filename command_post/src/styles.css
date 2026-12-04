@@ -201,6 +201,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tag3d { padding: 2px 8px; border-radius: 6px; font: 700 11px system-ui, sans-serif; color: #fff; white-space: nowrap; pointer-events: none; }
 .tag3d.peb { background: #1f6feb; }
 .tag3d.writer { background: #d97706; }
+.tag3d.beacon { background: #15803d; }
+.tag3d.beacon.lost { background: #111827; }
 .card3d {
   min-width: 150px; max-width: 200px;
   border-radius: 8px; overflow: hidden;

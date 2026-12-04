@@ -29,6 +29,8 @@ export class Site {
     this.listeners = new Set();
     this.version = 0;
     this.settings = { url: '', username: '', password: '', prefix: 'livingmap/e1', psi_deg: 0, ...load('settings', {}) };
+    // the topic prefix was livingmap/peb1 before the PEB firmware's livingmap/<entrance>
+    if (this.settings.prefix === 'livingmap/peb1') this.settings.prefix = 'livingmap/e1';
     this.client = null;
     this.demo = null;
     this.connectedSince = null;

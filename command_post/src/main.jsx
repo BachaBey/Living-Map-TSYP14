@@ -7,7 +7,7 @@ import { MISSION } from './lib/protocol.js';
 
 const params = new URLSearchParams(location.search);
 
-// index.html?broker=ws://tsyp.local:9001 connects straight to that broker (prefix: &prefix=..., default livingmap/peb1)
+// index.html?broker=ws://tsyp.local:9001 connects straight to that broker (prefix: &prefix=..., default livingmap/e1)
 if (params.get('broker')) {
   site.connect({ url: params.get('broker'), prefix: params.get('prefix') || site.settings.prefix });
 }

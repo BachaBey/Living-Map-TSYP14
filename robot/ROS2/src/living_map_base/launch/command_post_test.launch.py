@@ -1,7 +1,7 @@
 """TEST ONLY: robot bring-up + live map to the Command Post through the test MQTT broker on the Pi.
 
 Bypasses the beacons and the PEB (not allowed in the final system); the Command Post connects to
-ws://tsyp.local:9001 with the topic prefix livingmap/peb1. Map tiles are sent faster than the
+ws://tsyp.local:9001 with the topic prefix livingmap/e1. Map tiles are sent faster than the
 beacon budget so the website fills in quickly.
 """
 
