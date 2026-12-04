@@ -1,0 +1,13 @@
+# Beacon link (living_map_base/beacon_link.py): the robot side of the beacon network.
+beacon_link:
+  ros__parameters:
+    role: writer               # robot.launch.py role:=executor on an Executor
+    # Beacon MACs in drop order (the order they sit in the magazine). Each beacon prints its MAC
+    # in its READY line at boot (firmware/beacon); record it in docs/hardware/boards.md too.
+    # Empty: the Writer drops nothing.
+    magazine: [""]
+    reserve_for_events: 2      # beacons kept for events (budget of the report)
+    rssi_threshold: -80.0      # dBm: drop a connectivity beacon below this
+    silence_s: 6.0             # nothing heard from the last beacon for this long = link lost
+    min_spacing: 1.0           # m between two connectivity beacons
+    load_timeout: 5.0          # s to wait for the beacon's LOAD_ACK

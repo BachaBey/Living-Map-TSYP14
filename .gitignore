@@ -1,0 +1,38 @@
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Build outputs
+.pio/
+target/
+build/
+install/
+log/
+dist/
+node_modules/
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Simulation runtime output (regenerated on every run)
+simulation/factory_environment_simulation/logs/
+
+# Secrets and local config (never commit Wi-Fi passwords, API keys, tokens)
+.env
+.env.*
+.vercel
+secrets.h
+*.local.ini
+
+# Challenge brief — not for publication
+/The Living Map Spatial Memory for Emergency Robots.pdf
+
+# LaTeX build outputs (report)
+/docs/report/*
+!/docs/report/main.tex
+!/docs/report/README.md
+!/docs/report/sections/
+!/docs/report/figures/

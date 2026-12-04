@@ -1,0 +1,301 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+
+\definecolor{good}{HTML}{DDF0DD}
+\definecolor{fair}{HTML}{FFF1CC}
+\definecolor{poor}{HTML}{F8D7D3}
+\definecolor{ink}{HTML}{333333}
+\definecolor{accent}{HTML}{1F5F8B}
+\newcommand{\good}[1]{\cellcolor{good}#1}
+\newcommand{\fair}[1]{\cellcolor{fair}#1}
+\newcommand{\poor}[1]{\cellcolor{poor}#1}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{gray}TSYP14 Living Map --- Beacon loading options}
+\fancyfoot[R]{\footnotesize\color{gray}\thepage}
+
+\tikzset{
+  box/.style={draw=accent, rounded corners=2pt, fill=accent!6, font=\footnotesize,
+    align=center, minimum height=9mm, text width=24mm, inner sep=2pt},
+  arr/.style={-{Stealth[length=2mm]}, accent, thick},
+  lbl/.style={font=\footnotesize\bfseries, anchor=east, text width=8mm}
+}
+
+\begin{document}
+
+{\LARGE\bfseries Beacon loading: talking to the right beacon}\par\vspace{2pt}
+{\color{gray}Team decision document \textperiodcentered{} TSYP14 Living Map \textperiodcentered{} 1 November 2026, updated 2 December 2026 \textperiodcentered{} Kais}
+
+\vspace{6pt}
+\fcolorbox{accent}{accent!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+\textbf{Decision (2 December 2026): D, numbered beacons.} Each beacon has a
+unique number, and the Writer loads the next number in its magazine over
+ESP-NOW. No pogo pins, reed or latch are needed. The main risk moves to
+procedure: the Writer's list must match the physical magazine order
+(Section~\ref{sec:numbered}). This replaces the 1 November recommendation of
+B (contact pads). Options A, B and C are kept below as the record of what was
+compared.}}
+
+\section{The problem}
+
+Before each drop, the Writer writes an EVENT\_BEACON frame into the beacon
+sitting in its drop slot, then releases it. The frame must land in
+\emph{exactly} that beacon. Three things can go wrong:
+
+\begin{enumerate}[label=\textbf{F\arabic*}]
+  \item \textbf{Several Writers in range.} Another Writer hears our beacon's
+    radio traffic and loads its own frame into it, or the reverse.
+  \item \textbf{Two of our own beacons awake.} The magnet on the slot also
+    closes the reed of the next beacon in the magazine. Both beacons pass any
+    identity check, and both are a few centimetres away.
+  \item \textbf{Unconfirmed load.} The beacon is released before the Writer
+    knows the frame arrived intact.
+\end{enumerate}
+
+A good solution handles all three. It must also run from one 18650 and survive
+the arena. Options A, B and C also had to fit the soft-power latch
+(AO3401 + 2N3904); D does not use it.
+
+\paragraph{Why RSSI was dropped early.} RSSI is measured between the two
+antennas, so it changes with where and how the Writer's ESP32 is mounted, and
+with the chassis and cells in between. At a few centimetres it saturates
+(around $-30$ to $-40$\,dBm), and the next beacon in the magazine reads almost
+the same. An external antenna at the slot (an ESP32-WROOM-32U with a u.FL
+pigtail) makes the reading consistent between Writers. It does not fix
+saturation or the neighbour beacon, and it costs the Writer range for the
+mesh and the robots. RSSI stays a debug value in the logs.
+
+\section{The three solutions first compared}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  % A
+  \node[lbl] (la) {A};
+  \node[box, right=2mm of la] (a1) {Magnet closes reed\\latch powers on};
+  \node[box, right=of a1] (a2) {SLOT\_READY\\unicast to owner MAC};
+  \node[box, right=of a2] (a3) {Writer unicasts\\frame (ESP-NOW)};
+  \node[box, right=of a3] (a4) {ACK, then\\release};
+  \draw[arr] (a1)--(a2); \draw[arr] (a2)--(a3); \draw[arr] (a3)--(a4);
+  % B
+  \node[lbl, below=7mm of la] (lb) {B};
+  \node[box, right=2mm of lb] (b1) {Pads touch pins\\WAKE powers latch};
+  \node[box, right=of b1] (b2) {Beacon sends\\READY on the wire};
+  \node[box, right=of b2] (b3) {Writer sends\\frame on DATA};
+  \node[box, right=of b3] (b4) {Wired ACK, then\\release};
+  \draw[arr] (b1)--(b2); \draw[arr] (b2)--(b3); \draw[arr] (b3)--(b4);
+  % C
+  \node[lbl, below=7mm of lb] (lc) {C};
+  \node[box, right=2mm of lc] (c1) {Magnet closes reed\\latch powers on};
+  \node[box, right=of c1] (c2) {Writer flashes a\\random code by IR};
+  \node[box, right=of c2] (c3) {Beacon echoes code\\+ MAC by radio};
+  \node[box, right=of c3] (c4) {Frame to that MAC\\ACK, release};
+  \draw[arr] (c1)--(c2); \draw[arr] (c2)--(c3); \draw[arr] (c3)--(c4);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{A --- Reed switch + radio, with an owner MAC (plan before 1 November)}
+The magnet on the slot closes the MC-38 reed and the latch powers the
+beacon. The firmware sets GPIO26 HOLD. The beacon stores its owner Writer's
+MAC (written at serial provisioning, when the magazine is filled) and sends
+SLOT\_READY by unicast to that Writer only. The Writer loads the frame by
+ESP-NOW unicast and releases the beacon after the ACK. An alternative with
+the same result is for the Writer to keep a whitelist of its beacons' MACs
+and filter broadcasts. If two SLOT\_READY arrive from different MACs in the
+same window, the Writer loads neither and holds the drop.
+
+\emph{Solves F1 and F3. F2 is only detected, never prevented: when it
+happens, the drop stalls.}
+
+\subsection*{B --- Contact pads in the slot (pogo pins)}
+The slot carries 3 spring-loaded pogo pins: GND, WAKE and DATA. Each beacon
+carries 3 flat pads on its case. When the beacon sits in the slot, WAKE
+closes the latch in place of the reed, so the circuit stays the same and the
+MC-38 is removed. If the reed in our latch switches to GND, WAKE and GND are
+enough; otherwise a fourth pad is needed (to check against the schematic).
+The beacon boots, sets HOLD and sends a READY byte on DATA. The Writer
+answers with the frame, using the same \texttt{lm\_frame} bytes as over the
+radio. The beacon checks the checksum and ACKs, then the Writer releases it.
+DATA is a half-duplex UART (open-drain with a pull-up). A fourth pin for a
+separate TX/RX makes the firmware simpler.
+
+\emph{Solves F1, F2 and F3 physically. The next beacon is not touching the
+pins, so it stays fully off. Nothing goes over the radio, so other Writers
+never see the load.}
+
+\subsection*{C --- IR code link}
+Wake-up works as in A. An IR LED in the slot, shielded so only the slot
+beacon can see it, sends a fresh random 32-bit code at 38\,kHz. A TL1838
+receiver on the beacon decodes it. The beacon replies by radio with the code
+and its MAC, and the Writer loads only the MAC that echoed the current code.
+A beacon woken by stray field never sees the code. It times out after about
+2\,s, drops HOLD and powers itself off.
+
+\emph{Solves F1, F2 and F3. The neighbour may still wake, but it cannot
+answer and it switches itself off.}
+
+\section{Price}
+
+Prices in TND, from Tunisian shops. The latch parts come from the parts
+document read on 27 Oct 2026 (Didactico, Celectronix, Seli). The common latch
+without the reed costs 2.690~TND, and the MC-38 costs 4.300~TND. IR parts were
+read from Didactico on 1 Nov 2026. \textbf{Estimates} are parts with no local
+listing found: they would be imported and need a quote.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l L r L r@{}}
+\toprule
+ & \textbf{Per beacon} & \textbf{TND} & \textbf{Per Writer} & \textbf{TND} \\
+\midrule
+\textbf{A} & latch 2.690 + MC-38 4.300 & 6.99 & magnet half of the MC-38 & 0 \\
+\addlinespace
+\textbf{B} & latch 2.690 + 3 pads (PCB copper or brass inserts, est.) & 3.0--3.7 & 3 pogo pins or a 3-pin magnetic pogo connector (import, est.) & 3--8 \\
+\addlinespace
+\textbf{C} & latch 2.690 + MC-38 4.300 + TL1838 0.900 + resistor 0.040 & 7.93 & IR LED 940\,nm 0.800 + resistor 0.040; shield printed & 0.84 \\
+\addlinespace
+\textit{A + ext.\ antenna} & as A & 6.99 & ESP32-WROOM-32U board + 2.4\,GHz u.FL antenna (not found locally, est.) & 45--55 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Illustrative fleet} of 2 Writers $\times$ 10 beacons. The magazine
+size $K$ is not fixed yet: A $\approx$ 140~TND, \textbf{B $\approx$ 66--90~TND},
+C $\approx$ 160~TND. The beacons dominate the total, so B's lead grows with
+$K$.
+
+\vspace{4pt}
+{\footnotesize\color{gray}Sources: parts document ``Beacon Power Latch ---
+Parts \& Circuit''
+(\href{https://claude.ai/artifact/WS5fscpRdCjqJ7L6VRZSaZ}{claude.ai/artifact/WS5fscpRdCjqJ7L6VRZSaZ});
+Didactico IR listings
+(\href{https://didactico.tn/?s=infrarouge&post_type=product}{didactico.tn},
+read 1 Nov 2026); Didactico ESP32 listings (no WROOM-32U found). A Didactico
+search for pogo pins returned no results.}
+
+\section{Comparison}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.9cm} L L L@{}}
+\toprule
+\textbf{Criterion} & \textbf{A --- Reed + radio} & \textbf{B --- Contacts} & \textbf{C --- IR code} \\
+\midrule
+F1: several Writers & \good{Owner MAC filters it} & \good{No radio involved} & \good{Only the code holder answers} \\
+F2: two beacons awake & \poor{Detected; drop stalls} & \good{Impossible: neighbour stays off} & \fair{Neighbour may wake, but can't answer and powers off} \\
+F3: confirmed load & \good{ESP-NOW ACK + app ACK} & \good{Wired ACK} & \good{ESP-NOW ACK + app ACK} \\
+Cost per beacon & \fair{6.99 TND} & \good{3.0--3.7 TND} & \poor{7.93 TND} \\
+Supply & \good{All local, in stock} & \poor{Pogo pins not found locally; import lead time} & \good{All local, in stock} \\
+Provisioning & \poor{Owner MAC per beacon; redo when beacons change Writer} & \good{None: any beacon fits any Writer} & \good{None} \\
+Mechanical demand & \good{Magnet placement only} & \fair{Repeatable alignment and spring force; slot is fixed, so feasible} & \fair{IR window on the case, shield in the slot} \\
+Arena environment & \fair{Motor magnets or stray fields can close a reed} & \fair{Dust and wear on contacts; ESD on exposed pads} & \fair{Sunlight and ambient IR; dust on the window} \\
+Firmware & \fair{SLOT\_READY, owner table, two-MAC check} & \good{UART framing, READY/ACK, back-power guard} & \poor{IR decode, nonce, timeout and self-off, radio echo} \\
+Protocol change & \fair{SLOT\_READY with owner} & \good{None on the radio; SLOT\_READY dropped} & \fair{SLOT\_READY with nonce} \\
+Scaling: more Writers & \fair{Works; more MACs to provision} & \good{Nothing changes} & \good{Nothing changes (32-bit code)} \\
+Scaling: bigger magazine & \poor{Tighter packing brings the neighbour closer to the magnet} & \good{Unaffected} & \fair{Shield must keep up with tighter packing} \\
+Load time & \good{Tens of ms} & \good{A few ms} & \fair{About 100 ms (IR code + radio)} \\
+Fits current latch & \good{As designed} & \good{WAKE pads replace the reed} & \good{As designed, + receiver} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{3pt}
+{\footnotesize
+\colorbox{good}{\strut~good~}\;
+\colorbox{fair}{\strut~acceptable / needs care~}\;
+\colorbox{poor}{\strut~weak~}}
+\end{center}
+
+\section{Bench risks of options A, B and C}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l L@{}}
+\toprule
+A & Reed range against magazine spacing: the next beacon must stay open at
+its real distance. Test with the robot's motors running, since their magnets
+can close a reed. Measure how often the two-MAC hold triggers. \\
+\addlinespace
+B & Alignment over 50+ insert/release cycles in the real slot. Measure
+contact resistance after dust and handling. Back-powering: with 1\,k$\Omega$
+series on DATA and the Writer sending only after READY, an unpowered ESP32
+must not wake through DATA. Check ESD on the exposed pads (a TVS diode if
+needed). \textbf{Order pogo pins now} because of import lead time. \\
+\addlinespace
+C & IR leakage to the next beacon with the shield fitted. Decode rate under
+arena light and sunlight. Check the woken neighbour's timeout and self-off,
+and the extra current of the TL1838 while awake. \\
+\bottomrule
+\end{tabularx}
+
+\section{Decision: D, numbered beacons}\label{sec:numbered}
+
+\begin{enumerate}
+  \item Each beacon gets a number, unique across all Writers, printed on its
+    case and mapped to its ESP32 MAC address.
+  \item Beacons are switched on just before the mission and stay silent until
+    loaded. The Writer holds the list of numbers in magazine order.
+  \item Before a drop, the Writer sends the frame by ESP-NOW unicast to the
+    MAC of the next number. The beacon stores it and sends an application
+    ACK; the Writer then releases it.
+  \item A loaded beacon rejects new frames until it is deliberately reset.
+\end{enumerate}
+
+\emph{F1 and F2: the unicast addresses one beacon, whichever others are awake.
+F3: the ACK confirms the load. None of these confirms that the beacon in the
+slot is the one addressed.}
+
+\paragraph{Hardware per beacon.} ESP32 DevKit, one 18650 with holder, 1S
+protection board (unless the cell is protected), slide switch, status LED with
+220\,$\Omega$, two 100\,k$\Omega$ resistors for the battery reading, and the
+case. The latch, reed and pogo parts are removed. For a prototype the cell
+feeds VIN; the DevKit's AMS1117 may brown out near 3.7\,V.
+
+\paragraph{Risks.}
+\begin{itemize}
+  \item \textbf{Wrong loading order:} if two beacons are swapped, the ACK
+    still succeeds but the wrong beacon falls. Check the numbers against the
+    list each time the magazine is filled.
+  \item \textbf{Battery:} beacons draw power in the magazine, roughly 100\,mA
+    (estimate, to measure). Waking the radio only briefly would reduce this.
+  \item \textbf{Failed beacon:} without an ACK, the Writer needs a rule for a
+    beacon that blocks the magazine.
+\end{itemize}
+
+\section{Open questions}
+
+\begin{itemize}
+  \item Magazine size $K$ and number of Writers (still a TODO in the report).
+  \item Rule after a missing ACK: retry count, then stop or drop the beacon
+    unloaded.
+  \item Wire format of the load and its ACK, including the reset command; the
+    protocol document is not updated yet.
+  \item Where the number-to-MAC table is stored, and how the Writer receives
+    its magazine order.
+  \item Bench tests: current draw, runtime on VIN, and loading with several
+    Writers and beacons awake.
+\end{itemize}
+
+\end{document}

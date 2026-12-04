@@ -1,0 +1,27 @@
+# Run on the Pi from ~/living_map/ROS2/docker:  docker compose up -d   (then: docker exec -it living_map_ros bash)
+# restart: unless-stopped brings the container back at every boot, with no network needed.
+services:
+  ros:
+    build: .
+    image: living_map_ros:jazzy
+    container_name: living_map_ros
+    network_mode: host
+    ipc: host
+    init: true                # reaps exited nodes (no <defunct> processes)
+    privileged: true          # access to /dev/ttyUSB* (ESP32, LiDAR)
+    restart: unless-stopped
+    volumes:
+      - /dev:/dev
+      - ..:/ws                # ~/living_map/ROS2 -> /ws (src/ holds our packages)
+    environment:
+      - ROS_DOMAIN_ID=14
+    command: sleep infinity   # replaced by the robot launch file once everything is tested
+
+  # Test MQTT broker for the Command Post (development only; see mosquitto/mosquitto.conf)
+  broker:
+    image: eclipse-mosquitto:2.0.18
+    container_name: living_map_broker
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro

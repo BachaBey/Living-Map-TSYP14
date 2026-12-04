@@ -1,0 +1,5 @@
+# Fixed names for the robot's two CP2102 USB-serial devices. Both report the same serial number,
+# so they are told apart by the physical USB port of the Raspberry Pi 4 they are plugged into.
+# Keep the LiDAR and the ESP32 in these ports. Install: RaspberryPi/udev/install_udev.sh
+SUBSYSTEM=="tty", KERNELS=="1-1.4", SYMLINK+="lidar", MODE="0666"
+SUBSYSTEM=="tty", KERNELS=="1-1.3", SYMLINK+="esp32", MODE="0666"

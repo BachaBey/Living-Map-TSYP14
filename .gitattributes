@@ -1,0 +1,22 @@
+# Unix line endings everywhere: scripts, Dockerfile, udev rules and Python run on the
+# Raspberry Pi (Linux), and CRLF breaks them ("\r: command not found").
+* text=auto eol=lf
+
+# Binary files
+*.pdf binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.exe binary
+*.pt binary
+*.stl binary
+*.STL binary
+*.3mf binary
+*.step binary
+*.stp binary
+*.f3d binary
+*.FCStd binary
+*.sldprt binary
+*.SLDPRT binary
+*.sldasm binary
+*.SLDASM binary
