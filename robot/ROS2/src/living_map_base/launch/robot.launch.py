@@ -7,7 +7,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -22,6 +22,8 @@ def generate_launch_description():
         # Unchanged tiles are resent slowly so a lost tile (or a late Command Post) catches up
         DeclareLaunchArgument('refresh_tiles_per_second', default_value='0.5'),
         DeclareLaunchArgument('role', default_value='writer', description='writer or executor'),
+        DeclareLaunchArgument('beacon_config', default_value='beacon_link.yaml',
+                              description='beacon_link parameters in config/ (beacon_link_demo.yaml: small test area)'),
         Node(
             package='living_map_base',
             executable='base_bridge',
@@ -60,7 +62,7 @@ def generate_launch_description():
             executable='beacon_link',
             name='beacon_link',
             output='screen',
-            parameters=[os.path.join(share, 'config', 'beacon_link.yaml'),
+            parameters=[PathJoinSubstitution([share, 'config', LaunchConfiguration('beacon_config')]),
                         {'role': LaunchConfiguration('role')}],
         ),
         # The GY-521 is mounted flat with its axes along the robot's: identity transform

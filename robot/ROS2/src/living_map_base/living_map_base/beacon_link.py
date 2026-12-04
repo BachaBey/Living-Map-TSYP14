@@ -22,6 +22,16 @@ Writer (role:=writer)
   - The magazine is the list of beacon MACs in drop order (parameter magazine). After reloading
     the magazine publish std_msgs/Empty on /magazine_reloaded.
 
+Demo / small test area (config/beacon_link_demo.yaml)
+  - max_spacing: also drop a connectivity beacon every max_spacing metres of travel (in a small room
+    the signal never gets weak). require_ack: false drops without waiting for the beacon's LOAD_ACK
+    (beacons not flashed or not listed); magazine_size then stands for the beacon list.
+  - Events also arrive over UDP (event_udp_port, default 5005) from the camera script running on
+    the Pi outside the container: "<event_type> [value]" drops an event beacon, "hold <s>" stops
+    the robot that long (/hold, base_bridge) so the camera can assess a victim.
+  - The same event type seen again within event_min_distance metres of an earlier one, or within
+    event_cooldown_s seconds, is ignored (the camera reports a victim many times).
+
 Executor (role:=executor)
   - /mission_done (std_msgs/UInt8, seq of the event handled) -> D line: STATUS_UPDATE 0x03.
   - Uses /beacon_trail to follow the beacons in drop order.
@@ -30,6 +40,8 @@ Executor (role:=executor)
 import json
 import math
 import os
+import socket
+import threading
 import time
 
 import rclpy
@@ -134,6 +146,15 @@ class BeaconLink(Node):
         self.silence_s = self.declare_parameter('silence_s', 6.0).value
         self.min_spacing = self.declare_parameter('min_spacing', 1.0).value
         self.load_timeout = self.declare_parameter('load_timeout', 5.0).value
+        self.max_spacing = self.declare_parameter('max_spacing', 0.0).value      # 0 = RSSI only
+        self.require_ack = self.declare_parameter('require_ack', True).value
+        magazine_size = self.declare_parameter('magazine_size', 0).value
+        if not self.magazine and not self.require_ack:
+            self.magazine = ['000000000000'] * magazine_size   # beacons without a known MAC
+        self.event_cooldown = self.declare_parameter('event_cooldown_s', 30.0).value
+        self.event_min_distance = self.declare_parameter('event_min_distance', 1.0).value
+        udp_port = self.declare_parameter('event_udp_port', 5005).value
+        reset_on_start = self.declare_parameter('reset_on_start', False).value
         self.state_file = os.path.expanduser(
             self.declare_parameter('state_file', '~/.living_map/beacon_link.json').value)
 
@@ -152,6 +173,13 @@ class BeaconLink(Node):
             self.tf_buffer = Buffer()
             self.tf_listener = TransformListener(self.tf_buffer, self)
             self.load_state()
+            self.events_seen = []    # (type, x, y, time) of the events already marked
+            self.hold_pub = self.create_publisher(Float32, 'hold', 10)
+            if reset_on_start:
+                self.next_index = 0
+                self.start_run()
+            if udp_port:
+                threading.Thread(target=self.udp_loop, args=(udp_port,), daemon=True).start()
             self.waypoints = []
             self.pending = None      # event waiting to be dropped: (type, value)
             self.loading = None      # {'mac', 'started', 'frame_args'}
@@ -265,6 +293,23 @@ class BeaconLink(Node):
         self.save_state()
         self.get_logger().info('Magazine reloaded')
 
+    def udp_loop(self, port):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(('0.0.0.0', port))
+        self.get_logger().info(f'Listening for camera events on UDP {port}')
+        while rclpy.ok():
+            data, _ = sock.recvfrom(256)
+            text = data.decode(errors='ignore').strip()
+            if text.startswith('hold'):
+                try:
+                    seconds = float(text.split()[1])
+                except (IndexError, ValueError):
+                    continue
+                self.get_logger().info(f'Camera asks to hold {seconds:.0f} s')
+                self.hold_pub.publish(Float32(data=seconds))
+            elif text:
+                self.on_event(String(data=text))
+
     def on_event(self, msg):
         parts = msg.data.replace(',', ' ').split()
         try:
@@ -273,6 +318,13 @@ class BeaconLink(Node):
         except (IndexError, ValueError):
             self.get_logger().warn(f'writer_event: expected "<event_type> [value]", got "{msg.data}"')
             return
+        pos = self.robot_xy() or (0.0, 0.0)
+        now = time.time()
+        for t, x, y, when in self.events_seen:
+            if t == etype and (now - when < self.event_cooldown or
+                               math.hypot(pos[0] - x, pos[1] - y) < self.event_min_distance):
+                return  # already marked
+        self.events_seen.append((etype, pos[0], pos[1], now))
         self.get_logger().info(f'Event {EVENT_NAMES.get(etype, etype)}: dropping a beacon')
         self.pending = (etype, max(0, min(255, value)))
 
@@ -318,6 +370,8 @@ class BeaconLink(Node):
         if self.pending:
             self.drop(*self.pending, pos)
             self.pending = None
+        elif left > self.reserve and self.max_spacing > 0 and travelled >= self.max_spacing:
+            self.drop(0, 0, pos)  # small test area: fixed spacing
         elif left > self.reserve and travelled >= self.min_spacing and self.link_weak(now):
             if self.weak_since is None:
                 self.weak_since = now
@@ -337,8 +391,10 @@ class BeaconLink(Node):
         hexprims = ''.join(f'{t:02X}{m & 0xFF:02X}' for t, m in prims)
         self.send(f'L {mac} {seq} {t_s} {etype} {value} {hexprims}'.rstrip())
         self.loading = {'mac': mac, 'started': time.time(), 'seq': seq, 'end': end, 'heading': heading}
-        self.get_logger().info(f'Loading beacon {mac}: seq {seq}, {EVENT_NAMES.get(etype, etype)}, '
+        self.get_logger().info(f'Beacon #{seq} ({EVENT_NAMES.get(etype, etype)}) at ({pos[0]:.2f}, {pos[1]:.2f}) m, '
                                f'{len(prims)} primitives')
+        if not self.require_ack:
+            self.finish_drop(loaded=True)
 
     def on_status(self, words):
         if not self.loading or len(words) < 3 or words[0] != 'load':

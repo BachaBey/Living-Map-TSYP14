@@ -22,11 +22,13 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('dashboard', default_value='false',
                               description='also send the map to the Command Post through the test MQTT bridge'),
+        DeclareLaunchArgument('beacon_config', default_value='beacon_link.yaml'),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(launch_dir, 'robot.launch.py')),
             launch_arguments={
                 'tiles_per_second': PythonExpression(["'20.0' if ", fast, " else '5.0'"]),
                 'refresh_tiles_per_second': PythonExpression(["'10.0' if ", fast, " else '0.5'"]),
+                'beacon_config': LaunchConfiguration('beacon_config'),
             }.items()),
         Node(package='living_map_base', executable='mqtt_test_bridge', name='mqtt_test_bridge',
              output='screen', condition=IfCondition(dashboard)),

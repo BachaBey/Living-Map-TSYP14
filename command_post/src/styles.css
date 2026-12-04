@@ -263,3 +263,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .overlay { align-items: flex-end; padding: 0; }
   .popup { width: 100%; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
+
+/* Writer camera stream over the 3D map (?camera=...) */
+.camera-feed { position: absolute; right: 12px; bottom: 12px; width: min(40%, 420px); z-index: 5;
+  background: #0b0f17; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.camera-feed .camera-head { padding: 4px 8px; font: 700 11px system-ui, sans-serif; color: #fff; background: #b91c1c; }
+.camera-feed img { display: block; width: 100%; height: auto; }

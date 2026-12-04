@@ -22,6 +22,7 @@ ONE-TIME SETUP ON THE PI (64-bit Raspberry Pi OS, 4 GB+ recommended, add a heats
 RUN
     python victim_fire_pi.py --no-window                       # Pi camera (picamera2), headless
     python victim_fire_pi.py --usb --no-window --mjpeg         # USB webcam (/dev/video0), stream on :8090
+    python victim_fire_pi.py --usb --no-window --mjpeg --events   # + send events to the robot (beacon drops)
     python victim_fire_pi.py "http://PHONE-IP:4747/video"      # phone stream (also works on a laptop)
     python victim_fire_pi.py clip.mp4                          # video file (uses the video's own clock)
     add --no-window on the Pi (drawing windows costs CPU); add --live to replay a file like a live stream
@@ -48,6 +49,7 @@ Same limits as before: the camera must be stationary and the person visible for 
 breathing verdict. "NO BREATHING" means unresponsive - a human must check.
 """
 import csv
+import socket
 import sys
 import threading
 import time
@@ -61,6 +63,9 @@ from ultralytics import YOLO
 
 # ---------------- config ----------------
 USE_POSE = True                      # False = plain person detector (faster, no keypoints)
+EVENTS_ADDR = ("127.0.0.1", 5005)    # --events: beacon_link on the robot (same Pi, host network)
+HOLD_S = 15.0                        # robot stops this long when a new person appears
+HOLD_EVERY_S = 30.0                  # at most one hold request per 30 s
 POSE_NCNN = "yolov8n-pose_ncnn_model" if USE_POSE else "yolov8n_ncnn_model"
 POSE_PT = "yolov8n-pose.pt" if USE_POSE else "yolov8n.pt"      # fallback when the NCNN folder is missing
 FIRE_NCNN = "fire_ncnn_model"
@@ -583,6 +588,17 @@ def main():
     mjpeg_srv = MjpegServer(port=mjpeg_port) if mjpeg else None
     draw = show or mjpeg   # need the annotated frame if either a local window or the MJPEG stream wants it
 
+    # --events: confirmed events go to beacon_link on the robot (UDP 5005), which drops an event
+    # beacon; a newly seen person first asks the robot to hold still for the breathing check.
+    events_on = "--events" in raw
+    udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM) if events_on else None
+
+    def send_event(text):
+        if udp:
+            udp.sendto(text.encode(), EVENTS_ADDR)
+            print(f"[TO ROBOT] {text}", flush=True)
+
+    last_hold = -1e9
     people, hist = {}, deque()
     last_tick, last_sample, last_log = -1e9, -1e9, -1e9
     fire_reported = False
@@ -656,6 +672,9 @@ def main():
                 x1, y1, x2, y2 = max(0, x1), max(0, y1), min(W, x2), min(H, y2)
                 if x2 - x1 < 8 or y2 - y1 < 8:
                     continue
+                if tid not in people and now - last_hold > HOLD_EVERY_S:
+                    last_hold = now
+                    send_event(f"hold {HOLD_S:.0f}")  # robot stops: still camera for the breathing check
                 st = people.setdefault(tid, PersonState())
                 st.last_seen = now
                 st.lying = is_lying(xy, cf, (x1, y1, x2, y2))
@@ -708,6 +727,10 @@ def main():
                 key = status.split()[0]
                 if key != st.status.split()[0] and key in EVENT_KEYS:
                     print(f"[EVENT] t={now:7.1f}s person#{tid}: {status}  lying={st.lying}", flush=True)
+                    if key in ("ALIVE", "LIKELY"):
+                        send_event("3 0")   # victim alive -> the Writer drops an event beacon
+                    elif key == "NO":
+                        send_event("4 0")   # victim unresponsive
                 st.status = status
 
                 near = any(box_gap((x1, y1, x2, y2), fb[:4]) < FIRE_NEAR_FRAC * W for fb in fire_boxes)
@@ -736,6 +759,7 @@ def main():
 
             if fire_boxes and not fire_reported:
                 print(f"[EVENT] t={now:7.1f}s FIRE detected", flush=True)
+                send_event("2 200")
             fire_reported = bool(fire_boxes)
 
             tick_ms = 0.9 * tick_ms + 0.1 * (time.time() - t_start) * 1000.0 if tick_ms else (time.time() - t_start) * 1000.0

@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react';
 import { createScene } from '../lib/scene3d.js';
 import { ago, useSite } from '../lib/useSite.js';
 
+// ?camera=http://tsyp.local:8090/stream shows the Writer's camera (MJPEG from the vision script)
+const CAMERA_URL = new URLSearchParams(location.search).get('camera');
+
 // Live 3D model of the site: walls from the Writer's map tiles, Writer, PEB, trail, event cards
 export default function Map3D({ focusKey }) {
   const site = useSite();
@@ -55,6 +58,12 @@ export default function Map3D({ focusKey }) {
           </button>
         )}
       </div>
+      {CAMERA_URL && (
+        <div className="camera-feed">
+          <div className="camera-head">Writer camera · live detection</div>
+          <img src={CAMERA_URL} alt="Writer camera stream" />
+        </div>
+      )}
       {site.tiles.size === 0 && (
         <div className="view-empty">The map appears here as the Writer explores the site</div>
       )}

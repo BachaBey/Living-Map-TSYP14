@@ -20,7 +20,7 @@ from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from sensor_msgs.msg import Imu
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 from tf2_ros import TransformBroadcaster
 
 
@@ -59,6 +59,9 @@ class BaseBridge(Node):
         # Lines for the ESP32 to broadcast on the beacon network (map tiles, pose: map_tiler)
         self.create_subscription(String, 'esp32_tx', self.on_esp32_tx, 50)
         self.rx_pub = self.create_publisher(String, 'esp32_rx', 50)
+        # /hold (seconds): stop the tracks that long whatever /cmd_vel says (camera assessing a victim)
+        self.hold_until = 0.0
+        self.create_subscription(Float32, 'hold', self.on_hold, 10)
         self.create_timer(0.05, self.send_command)  # 20 Hz, well inside the 500 ms firmware timeout
         self.create_timer(0.01, self.read_serial)
     def open_serial(self):
@@ -103,9 +106,12 @@ class BaseBridge(Node):
         self.target_left, self.target_right = left, right
         self.last_cmd_time = self.get_clock().now()
 
+    def on_hold(self, msg):
+        self.hold_until = time.time() + max(0.0, msg.data)
+
     def send_command(self):
         age = (self.get_clock().now() - self.last_cmd_time).nanoseconds / 1e9
-        if age > self.cmd_timeout:
+        if age > self.cmd_timeout or time.time() < self.hold_until:
             self.target_left = self.target_right = 0.0
         line = f'V {round(self.target_left * 1000)} {round(self.target_right * 1000)}\n'
         try:
