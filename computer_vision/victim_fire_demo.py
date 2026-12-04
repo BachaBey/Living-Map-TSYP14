@@ -21,6 +21,7 @@ ONE-TIME SETUP ON THE PI (64-bit Raspberry Pi OS, 4 GB+ recommended, add a heats
 
 RUN
     python victim_fire_pi.py --no-window                       # Pi camera (picamera2), headless
+    python victim_fire_pi.py --usb --no-window --mjpeg         # USB webcam (/dev/video0), stream on :8090
     python victim_fire_pi.py "http://PHONE-IP:4747/video"      # phone stream (also works on a laptop)
     python victim_fire_pi.py clip.mp4                          # video file (uses the video's own clock)
     add --no-window on the Pi (drawing windows costs CPU); add --live to replay a file like a live stream
@@ -191,7 +192,11 @@ class FrameSource:
     def __init__(self, source, live):
         self.is_file = isinstance(source, str) and not source.lower().startswith(("http://", "https://", "rtsp://"))
         self.live = live
-        self.cap = cv2.VideoCapture(source)
+        if isinstance(source, int) and sys.platform.startswith("linux"):
+            self.cap = cv2.VideoCapture(source, cv2.CAP_V4L2)   # USB webcam on the Pi
+            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))  # more fps over USB 2
+        else:
+            self.cap = cv2.VideoCapture(source)
         self.opened = self.cap.isOpened()
         if not self.opened:
             return
@@ -560,9 +565,10 @@ def main():
     is_file = isinstance(source, str) and not source.lower().startswith(("http://", "https://", "rtsp://"))
     live = (not is_file) or ("--live" in sys.argv)
 
-    # Local Pi camera (default source "0") goes through picamera2; anything else
-    # (URL, file, or an explicit non-zero device index) keeps using cv2.VideoCapture.
-    if source == 0:
+    # Local Pi camera (default source "0") goes through picamera2; --usb (USB webcam, index 0 unless
+    # given) and anything else (URL, file, non-zero device index) use cv2.VideoCapture.
+    usb = "--usb" in raw
+    if source == 0 and not usb:
         print("Using picamera2 for local camera capture")
         src = PiCameraSource(CAP_W, CAP_H, CAP_FPS)
     else:
