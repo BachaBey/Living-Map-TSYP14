@@ -25,7 +25,7 @@ ROS 2, ESP-NOW, beacon relay, spatial memory.</b></p>
 
 ## 1. The problem
 
-The scenario is **Urban Search and Rescue (USAR)** [11] on the ground floor of a collapsed or burnt
+The scenario is **Urban Search and Rescue (USAR)** [1] on the ground floor of a collapsed or burnt
 industrial building. Before rescuers go in, they need to know **where the victims and the hazards
 are**. The building makes this hard:
 
@@ -238,7 +238,7 @@ resets, so frame identifiers stay unique. The PlatformIO environments `writer` (
 ## 7. High-level software: ROS 2 on the Raspberry Pi
 
 - **Raspberry Pi 4 (4 GB)**, Raspberry Pi OS 64-bit. Pi OS has no ROS packages, so **ROS 2 Jazzy runs
-  in Docker** [1] (image with slam_toolbox [2], robot_localization [3], Navigation2 [4] and the YDLIDAR SDK). The
+  in Docker** [2] (image with slam_toolbox [3], robot_localization [4], Navigation2 [5] and the YDLIDAR SDK). The
   container starts at boot; the code is mounted from the host, so a deploy is just a copy.
 - Fixed device names with **udev rules**: `/dev/esp32` and `/dev/lidar` by USB port, since both use
   the same CP2102 chip and serial number.
@@ -262,7 +262,7 @@ Launch files: `robot.launch.py` (base, EKF, LiDAR, SLAM, tiles, beacons), `write
 
 ### 8.1 Odometry fusion (EKF)
 
-The Extended Kalman Filter (robot_localization [3], 30 Hz, 2D mode) takes **forward speed from the
+The Extended Kalman Filter (robot_localization [4], 30 Hz, 2D mode) takes **forward speed from the
 encoders** and **turn rate from the gyro only**. Tracks skid when they turn, so encoder-derived
 turn rate is wrong. Fusing it made a straight drive read as a 22° turn and smeared the map.
 
@@ -272,7 +272,7 @@ than odometry.
 
 ### 8.2 SLAM
 
-**slam_toolbox** [2] (online, asynchronous) builds a 5 cm occupancy grid from the **YDLIDAR G4**
+**slam_toolbox** [3] (online, asynchronous) builds a 5 cm occupancy grid from the **YDLIDAR G4**
 (360°, up to 12 m, 230 400 baud):
 
 - a new scan is processed every 0.1 m or 0.1 rad of motion;
@@ -287,7 +287,7 @@ frame, facing into the building.
 ### 9.1 Nav2
 
 - **Planner**: NavFn (grid Dijkstra/A*) on the global costmap built from the SLAM map.
-- **Controller**: Regulated Pure Pursuit [5] at 0.15 m/s (slower driving gives cleaner SLAM with a
+- **Controller**: Regulated Pure Pursuit [6] at 0.15 m/s (slower driving gives cleaner SLAM with a
   5 Hz LiDAR), look-ahead 0.5 m, **rotate in place** whenever the heading error exceeds 20°,
   because the tracked robot cannot steer by arcs.
 - **Costmaps**: obstacle layer from the LiDAR, inflation 0.35 m, footprint 30 × 26 cm.
@@ -296,7 +296,7 @@ frame, facing into the building.
 
 ### 9.2 Frontier exploration
 
-`frontier_explorer` repeatedly picks the **nearest reachable frontier** [6]: a free cell next to
+`frontier_explorer` repeatedly picks the **nearest reachable frontier** [7]: a free cell next to
 unknown space. "Nearest" is measured by **breadth-first search along free space** from the robot,
 not in a straight line, so a frontier behind a wall is not chosen first.
 
@@ -323,7 +323,7 @@ camera). It is built for low latency on a Pi 4:
 - a **capture thread** keeps only the newest frame, so frames never queue up;
 - the neural network runs in **its own thread**, at most about 3 times per second; between
   detections, the last boxes are reused;
-- **YOLOv8n-pose** [7] at 320 × 320, exported to **NCNN** (the fast CPU format on ARM);
+- **YOLOv8n-pose** [8] at 320 × 320, exported to **NCNN** (the fast CPU format on ARM);
 - all analysis runs at 10 Hz or less, whatever the camera frame rate;
 - the annotated frames are served as an **MJPEG stream** on port 8090, which the Command Post can
   show next to the map.
@@ -385,7 +385,7 @@ With **two beacons left**, the Writer keeps them for events and goes back to the
 ### 11.3 The path between beacons
 
 `beacon_link` records the Writer's SLAM path since the last beacon, simplifies it with the
-**Ramer–Douglas–Peucker** [8] algorithm (tolerance 10 cm) and turns each segment into **TURN** (signed
+**Ramer–Douglas–Peucker** [9] algorithm (tolerance 10 cm) and turns each segment into **TURN** (signed
 degrees, counter-clockwise positive) and **FORWARD** (cm) steps. Steps longer than 255 cm or turns
 beyond ±127° are split. Each step is rounded, and the rounding is carried into the next step, so
 the error does not build up along the chain.
@@ -438,7 +438,7 @@ The beacon firmware (`firmware/beacon`) builds for ESP32 and ESP8266 from the sa
 
 ## 13. The inside network: ESP-NOW mesh
 
-**ESP-NOW** is Espressif's connectionless protocol [9] on the 802.11 radio: no access point, no
+**ESP-NOW** is Espressif's connectionless protocol [10] on the 802.11 radio: no access point, no
 association, frames of up to 250 bytes, about 1 ms latency. Every node in range hears every
 broadcast, so beacons join the mesh one by one, just by being switched on and dropped.
 
@@ -534,7 +534,7 @@ PEB-Inside is also the **origin (0, 0)** of the local frame: the Writer starts i
 firmware also supports a 2G SIM800L/SIM808 or a Wi-Fi hotspot, chosen at build time). It runs on
 two 18650 cells, since the modem draws 2 A peaks.
 
-It talks **MQTT** [10] to a broker, one topic tree per entrance:
+It talks **MQTT** [11] to a broker, one topic tree per entrance:
 
 | Topic | Direction | Content |
 |---|---|---|
@@ -715,6 +715,7 @@ Command Post.
 ## References
 
 <ol class="refs">
+<li>R. R. Murphy, <i>Disaster Robotics</i>. Cambridge, MA, USA: MIT Press, 2014.</li>
 <li>S. Macenski, T. Foote, B. Gerkey, C. Lalancette, and W. Woodall, “Robot Operating System 2: Design, architecture, and uses in the wild,” <i>Science Robotics</i>, vol. 7, no. 66, 2022.</li>
 <li>S. Macenski and I. Jambrecic, “SLAM Toolbox: SLAM for the dynamic world,” <i>Journal of Open Source Software</i>, vol. 6, no. 61, p. 2783, 2021.</li>
 <li>T. Moore and D. Stouch, “A generalized extended Kalman filter implementation for the Robot Operating System,” in <i>Proc. 13th Int. Conf. Intelligent Autonomous Systems (IAS-13)</i>, 2014.</li>
@@ -725,5 +726,4 @@ Command Post.
 <li>D. H. Douglas and T. K. Peucker, “Algorithms for the reduction of the number of points required to represent a digitized line or its caricature,” <i>Cartographica</i>, vol. 10, no. 2, pp. 112–122, 1973.</li>
 <li>Espressif Systems, “ESP-NOW,” <i>ESP-IDF Programming Guide</i>. [Online]. Available: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html</li>
 <li>OASIS, “MQTT Version 5.0,” OASIS Standard, Mar. 2019.</li>
-<li>R. R. Murphy, <i>Disaster Robotics</i>. Cambridge, MA, USA: MIT Press, 2014.</li>
 </ol>

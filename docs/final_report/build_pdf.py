@@ -46,6 +46,12 @@ a { color: #000; text-decoration: none; }
 ol.refs { font-size: 8.6pt; line-height: 1.25; padding-left: 7mm; text-align: left; }
 ol.refs li { margin-bottom: 0.8mm; }
 ol.refs li::marker { content: "[" counter(list-item) "]  "; }
+/* a block of text (heading + its paragraphs and lists, up to the next figure, table or heading) is never
+   split across two pages: if it does not fit, it starts on the next page */
+.blk { break-inside: avoid; }
+.blk > :last-child { margin-bottom: 1.6mm; }
+.tblk { break-inside: avoid; }
+li { break-inside: avoid; }
 """
 
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV",
@@ -73,6 +79,40 @@ def ieee(body):
             out.append(f'<p class="tcap">Table {ROMAN[k]}<br>{heading}</p>')
             k += 1
         out.append(part)
+    return blocks("".join(out))
+
+
+def blocks(body):
+    """Group the text between headings, figures and tables into unbreakable .blk divs."""
+    import re
+    token = re.compile(r'(<h[23][^>]*>.*?</h[23]>|<figure>.*?</figure>|<p class="tcap">.*?</table>|<pre>.*?</pre>)', re.S)
+    out, cur = [], []
+
+    def flush():
+        if "".join(cur).strip():
+            out.append('<div class="blk">' + "".join(cur) + "</div>")
+        cur.clear()
+
+    for part in token.split(body):
+        if not part:
+            continue
+        if re.match(r"<h[23]", part):
+            flush()
+            cur.append(part)            # the heading opens the next text block
+        elif part.startswith("<figure>"):
+            flush()
+            out.append(part)
+        elif part.startswith('<p class="tcap">') or part.startswith("<pre>"):
+            text = re.sub(r"<[^>]+>", "", re.sub(r"<h[23][^>]*>.*?</h[23]>", "", "".join(cur), flags=re.S)).strip()
+            if cur and len(text) < 400:  # keep a heading or a short lead-in with its table / code block
+                out.append('<div class="tblk">' + "".join(cur) + part + "</div>")
+                cur.clear()
+            else:
+                flush()
+                out.append('<div class="tblk">' + part + "</div>")
+        else:
+            cur.append(part)
+    flush()
     return "".join(out)
 
 
