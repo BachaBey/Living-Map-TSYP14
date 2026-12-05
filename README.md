@@ -21,6 +21,14 @@ A Writer / Executor robot system with beacon-relay spatial memory for GPS-denied
 Robots never talk to the Command Post directly: everything goes through the PEB pair (the Outside
 Network Area).
 
+<p align="center">
+  <img src="docs/images/writer_side.jpg" width="49%" alt="The Writer robot, side view">
+  <img src="docs/images/writer_front.jpg" width="49%" alt="The Writer robot, front view with the USB webcam">
+</p>
+<p align="center"><em>The final Writer: tracked chassis, YDLIDAR G4, USB webcam and the beacon rack (yellow).
+More photos: <a href="docs/images/writer_top.jpg">top</a>, <a href="docs/images/writer_angle.jpg">angled</a>,
+<a href="docs/images/writer_front_tall.jpg">front</a>.</em></p>
+
 ```
  INSIDE (no GPS, no network)                                    OUTSIDE NETWORK AREA
  Writer ──ESP-NOW── beacon ── beacon ── … ── PEB-Inside ══cable══ PEB-Outside ──4G·MQTT── Command Post
@@ -112,7 +120,7 @@ Under **Connection** enter the broker's WebSocket URL, the prefix `livingmap/e1`
 
 Tracked 3D-printed chassis, 2 × 25GA-370 12 V gear motors with Hall encoders on 2 × BTS7960
 drivers, 3S Li-ion pack, Raspberry Pi 4 + ESP32, YDLIDAR G4, MPU-6050 IMU and GY-271 magnetometer,
-camera, MQ-2 gas sensor. Writer: beacon magazine with a 28BYJ-48 rack. Executor: kit drum (6 kits)
+USB webcam (720p, front), MQ-2 gas sensor. Writer: beacon magazine with a 28BYJ-48 rack. Executor: kit drum (6 kits)
 and ball lane (2 extinguisher balls). Beacons: ESP32 or ESP8266 on one 18650 cell. Pin-outs are in the
 header comments of `robot/Firmware/base_controller/base_controller.ino`; board registry in
 [docs/hardware/boards.md](docs/hardware/boards.md).

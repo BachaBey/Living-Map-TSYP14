@@ -81,7 +81,9 @@ We give **the site itself a memory**, made of small radio beacons dropped on the
 Nothing is lost when a robot fails: every event lives in its beacon, in PEB-Inside and at the
 Command Post.
 
-![Writer as built](img/photo_side.jpg)
+![The final Writer, side view: tracks, YDLIDAR G4, USB webcam, beacon rack](img/photo_side.jpg)
+
+![The final Writer, front view: USB webcam, LiDAR, beacon rack (yellow)](img/photo_front.jpg)
 
 ## 3. System architecture
 
