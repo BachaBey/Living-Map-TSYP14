@@ -512,6 +512,10 @@ The two halves are ESP32 boards joined by a **UART cable** (115 200 baud, frames
 `0x7E, length, frame`; a 0-length packet is a keepalive every 5 s; a receiver resyncs on its own
 after noise because only valid frames are accepted).
 
+Both halves use the **beacon case**: PEB-Inside is a normal beacon (one 18650 cell, ESP32), PEB-Outside adds the 4G LTE + GNSS modem and its antenna and carries two cells for the modem's 2 A peaks.
+
+![PEB pair, exploded: PEB-Inside (left, a normal beacon) and PEB-Outside (right, + 4G/GPS modem, 2 cells) joined by the UART cable](img/peb_exploded.png)
+
 **PEB-Inside** (`firmware/peb/src/inside`):
 
 - relays the mesh like a beacon;
