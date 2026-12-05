@@ -1,4 +1,4 @@
-"""FINAL_REPORT.md -> FINAL_REPORT.html -> Living_Map_Final_Report.pdf (Microsoft Edge, headless).
+"""FINAL_REPORT.md -> FINAL_REPORT.html -> Final Report - TSYP RAS x AESS - Team Sanafer.pdf (Microsoft Edge, headless).
 
 Run from this folder:  python build_pdf.py   (needs: pip install markdown)
 """
@@ -11,34 +11,79 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 CSS = """
-@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
-body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #111; }
-h1 { font-size: 22pt; margin: 0 0 4mm; border-bottom: 3px solid #d62828; padding-bottom: 2mm; }
-h2 { font-size: 14pt; margin: 8mm 0 2mm; border-bottom: 1px solid #bbb; padding-bottom: 1mm;
-     break-after: avoid; }
-h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
-p, li { orphans: 3; widows: 3; }
-table { border-collapse: collapse; width: 100%; margin: 2mm 0 3mm; font-size: 9pt; break-inside: avoid; }
-th, td { border: 1px solid #999; padding: 1.2mm 2mm; vertical-align: top; text-align: left; }
-th { background: #f0f0f0; }
-code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f4f4f4; padding: 0 1px; }
-pre { background: #f4f4f4; border: 1px solid #ddd; padding: 2.5mm; font-size: 6.9pt; line-height: 1.3;
-      white-space: pre; overflow: hidden; break-inside: avoid; }
-pre code { background: none; padding: 0; font-size: inherit; }
-img { display: block; max-width: 100%; max-height: 105mm; margin: 3mm auto; break-inside: avoid; }
-hr { border: 0; border-top: 1px solid #ccc; margin: 5mm 0; }
-a { color: #1d5fa8; text-decoration: none; }
+/* IEEE-style layout, matching the Phase 1 report: Times, single column, numbered centred headings */
+@page { size: A4; margin: 18mm 17mm 18mm 17mm;
+        @bottom-center { content: counter(page); font: 9pt "Times New Roman", serif; } }
+body { font-family: "Times New Roman", Times, serif; font-size: 10.5pt; line-height: 1.28; color: #000;
+       text-align: justify; hyphens: auto; }
+h1 { font-size: 22pt; font-weight: normal; text-align: center; line-height: 1.2; margin: 2mm 6mm 2mm; }
+p.subtitle { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 3mm; }
+p.authors { text-align: center; font-size: 10pt; line-height: 1.35; margin: 0 0 6mm; }
+p.abstract { font-size: 9.5pt; line-height: 1.25; margin: 0 0 1.5mm; }
+p.keywords { font-size: 9.5pt; margin: 0 0 5mm; }
+h2 { font-size: 11pt; font-weight: bold; text-transform: uppercase; text-align: center;
+     margin: 5.5mm 0 1.5mm; break-after: avoid; letter-spacing: 0.2px; }
+h3 { font-size: 10.5pt; font-weight: normal; font-style: italic; margin: 3mm 0 0.8mm; break-after: avoid; }
+h3::after { content: "."; }
+p { margin: 0 0 1.6mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0.5mm 0 1.8mm; padding-left: 6mm; }
+li { margin: 0 0 0.4mm; }
+table { border-collapse: collapse; width: 100%; margin: 0.8mm 0 3.5mm; font-size: 8.6pt; line-height: 1.2;
+        break-inside: avoid; text-align: left; }
+th, td { border: 0.6pt solid #000; padding: 0.9mm 1.6mm; vertical-align: top; }
+th { font-weight: bold; }
+.tcap { text-align: center; font-size: 8pt; line-height: 1.25; margin: 3mm 0 0; break-after: avoid;
+        text-transform: uppercase; letter-spacing: 0.3px; }
+figure { margin: 3mm 0 3.5mm; break-inside: avoid; text-align: center; }
+figure img { display: block; max-width: 100%; max-height: 70mm; margin: 0 auto 1.5mm; }
+figcaption { font-size: 8pt; text-align: center; }
+code { font-family: "Courier New", monospace; font-size: 9pt; }
+pre { border: 0.6pt solid #000; padding: 2mm; font-size: 6.9pt; line-height: 1.25; white-space: pre;
+      overflow: hidden; break-inside: avoid; text-align: left; }
+pre code { font-size: inherit; }
+hr { display: none; }
+a { color: #000; text-decoration: none; }
+ol.refs { font-size: 8.6pt; line-height: 1.25; padding-left: 7mm; text-align: left; }
+ol.refs li { margin-bottom: 0.8mm; }
+ol.refs li::marker { content: "[" counter(list-item) "]  "; }
 """
+
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV",
+         "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV"]
+
+
+def ieee(body):
+    """Number figures (Fig. N., caption below) and tables (TABLE N, title above, from the heading)."""
+    import re
+    n = [0]
+
+    def fig(m):
+        n[0] += 1
+        alt = m.group(2)
+        return f'<figure><img src="{m.group(1)}" alt="{alt}"><figcaption>Fig. {n[0]}. {alt}.</figcaption></figure>'
+
+    body = re.sub(r'<p><img alt="([^"]*)" src="([^"]*)" ?/?></p>', lambda m: fig(re.match(r"(.*)\|(.*)", m.group(2) + "|" + m.group(1))), body)
+    out, heading, k = [], "", 0
+    for part in re.split(r"(<h[23][^>]*>.*?</h[23]>|<table>)", body):
+        h = re.match(r"<h[23][^>]*>(.*?)</h[23]>", part)
+        if h:
+            heading = re.sub(r"<[^>]+>", "", h.group(1))
+            heading = re.sub(r"^[\d.]+\s*", "", heading)
+        if part == "<table>":
+            out.append(f'<p class="tcap">Table {ROMAN[k]}<br>{heading}</p>')
+            k += 1
+        out.append(part)
+    return "".join(out)
 
 
 def main():
     md = open(os.path.join(HERE, "FINAL_REPORT.md"), encoding="utf-8").read()
-    body = markdown.markdown(md, extensions=["tables", "fenced_code", "toc"])
-    html = ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Living Map: Final Technical Report</title>"
+    body = ieee(markdown.markdown(md, extensions=["tables", "fenced_code", "toc"]))
+    html = ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Living Map: Final Technical Report (Team Sanafer)</title>"
             f"<style>{CSS}</style></head><body>{body}</body></html>")
     src = os.path.join(HERE, "FINAL_REPORT.html")
     open(src, "w", encoding="utf-8").write(html)
-    pdf = os.path.join(HERE, "Living_Map_Final_Report.pdf")
+    pdf = os.path.join(HERE, "Final Report - TSYP RAS x AESS - Team Sanafer.pdf")
     url = "file:///" + src.replace("\\", "/").replace(" ", "%20")
     subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", url],
                    check=True, capture_output=True)

@@ -39,7 +39,7 @@ More photos: <a href="docs/images/writer_top.jpg">top</a>, <a href="docs/images/
 
 | | |
 |---|---|
-| **Final technical report** (every part and technology explained) | [docs/final_report/Living_Map_Final_Report.pdf](docs/final_report/Living_Map_Final_Report.pdf) · [Markdown](docs/final_report/FINAL_REPORT.md) |
+| **Final technical report** (every part and technology explained) | [Final report (PDF)](docs/final_report/Final%20Report%20-%20TSYP%20RAS%20x%20AESS%20-%20Team%20Sanafer.pdf) · [Markdown](docs/final_report/FINAL_REPORT.md) |
 | User manual (1 page) | [docs/user_manual/Living_Map_User_Manual.pdf](docs/user_manual/Living_Map_User_Manual.pdf) |
 | Pitch slides | [docs/presentation/Living_Map_Pitch.pdf](docs/presentation/Living_Map_Pitch.pdf) |
 | Mission demo video | [40 s mission](docs/demo/demo_mission_40s.mp4) · [60 s version](docs/demo/demo_mission.mp4) · mission viewers (Windows): [40 s mission](simulation/mission_viewer/LivingMap_40s.exe), [60 s mission](simulation/mission_viewer/LivingMap.exe) |

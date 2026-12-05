@@ -1,47 +1,31 @@
-# Living Map: Final Technical Report
+# Living Map: A Writer/Executor Robot System with Beacon-Relay Spatial Memory for GPS-Denied Search and Rescue
 
-**Spatial memory for emergency robots: a Writer / Executor robot system with beacon-relay memory
-for GPS-denied search and rescue**
+<p class="subtitle">Final Technical Report</p>
 
-Team Sanafer, South Mediterranean University
-TSYP14, IEEE RAS × IEEE AESS Technical Challenge, final phase, December 2026
-Repository: https://github.com/BachaBey/Living-Map-TSYP14
+<p class="authors">Team Sanafer, South Mediterranean University, Tunis, Tunisia<br>
+TSYP14 IEEE RAS × IEEE AESS Technical Challenge, final phase, December 2026<br>
+Code, 3D files and simulation: https://github.com/BachaBey/Living-Map-TSYP14</p>
 
----
+<p class="abstract"><b><i>Abstract</i>—</b>Robots searching a collapsed industrial building have no GPS, lose radio contact
+behind walls and debris, and lose what they learned when they fail. Living Map gives the site its own
+spatial memory. A tracked Writer robot (YDLIDAR G4, Raspberry Pi 4 running ROS 2 with SLAM, Nav2 and
+frontier exploration, USB camera, MQ-2 gas sensor) explores the ground floor, detects victims (alive or
+unresponsive), fire and gas, and drops numbered ESP-NOW beacons at each event and wherever the link to
+the last beacon weakens. Each beacon stores the path from the previous one as FORWARD/TURN primitives,
+so the chain is both a radio relay and a recorded trail. A Paired Entry Beacon (PEB) at the entrance
+defines the local origin and stores every event; its outside half converts positions to GPS and
+publishes them over 4G and MQTT to a web Command Post. The Command Post shows a live 3D map and, after
+the operator's approval, dispatches identical Executor robots that follow the beacon trail and act:
+a first-aid kit, a marker, or an extinguisher ball. This report describes the system as built for the
+final phase (mechanics, electronics, firmware, software, networks, frame format and failure handling)
+and the validation status of each part.</p>
 
-## Contents
-
-1. [The problem](#1-the-problem)
-2. [Our solution in one page](#2-our-solution-in-one-page)
-3. [System architecture](#3-system-architecture)
-4. [The robots: mechanical design](#4-the-robots-mechanical-design)
-5. [Electrical design and power](#5-electrical-design-and-power)
-6. [Low-level control: the robot ESP32](#6-low-level-control-the-robot-esp32)
-7. [High-level software: ROS 2 on the Raspberry Pi](#7-high-level-software-ros-2-on-the-raspberry-pi)
-8. [Localisation and mapping](#8-localisation-and-mapping)
-9. [Autonomous navigation and exploration](#9-autonomous-navigation-and-exploration)
-10. [Event detection: computer vision and gas](#10-event-detection-computer-vision-and-gas)
-11. [Beacon deposition: when, where and how](#11-beacon-deposition-when-where-and-how)
-12. [The beacons](#12-the-beacons)
-13. [The inside network: ESP-NOW mesh](#13-the-inside-network-esp-now-mesh)
-14. [The radio frame format](#14-the-radio-frame-format)
-15. [The Paired Entry Beacons (PEB)](#15-the-paired-entry-beacons-peb)
-16. [The outside network: 4G and MQTT](#16-the-outside-network-4g-and-mqtt)
-17. [Frame translation: robot steps to GPS](#17-frame-translation-robot-steps-to-gps)
-18. [The Command Post](#18-the-command-post)
-19. [The Executor mission](#19-the-executor-mission)
-20. [Failure cases and recovery](#20-failure-cases-and-recovery)
-21. [Simulation and tools](#21-simulation-and-tools)
-22. [Validation status](#22-validation-status)
-23. [Lessons learned on the real robot](#23-lessons-learned-on-the-real-robot)
-24. [Future work](#24-future-work)
-25. [Technology summary](#25-technology-summary)
-
----
+<p class="keywords"><b><i>Index Terms</i>—search and rescue, multi-robot systems, GPS-denied localization, SLAM,
+ROS 2, ESP-NOW, beacon relay, spatial memory.</b></p>
 
 ## 1. The problem
 
-The scenario is **Urban Search and Rescue (USAR)** on the ground floor of a collapsed or burnt
+The scenario is **Urban Search and Rescue (USAR)** [11] on the ground floor of a collapsed or burnt
 industrial building. Before rescuers go in, they need to know **where the victims and the hazards
 are**. The building makes this hard:
 
@@ -254,7 +238,7 @@ resets, so frame identifiers stay unique. The PlatformIO environments `writer` (
 ## 7. High-level software: ROS 2 on the Raspberry Pi
 
 - **Raspberry Pi 4 (4 GB)**, Raspberry Pi OS 64-bit. Pi OS has no ROS packages, so **ROS 2 Jazzy runs
-  in Docker** (image with slam_toolbox, robot_localization, Navigation2 and the YDLIDAR SDK). The
+  in Docker** [1] (image with slam_toolbox [2], robot_localization [3], Navigation2 [4] and the YDLIDAR SDK). The
   container starts at boot; the code is mounted from the host, so a deploy is just a copy.
 - Fixed device names with **udev rules**: `/dev/esp32` and `/dev/lidar` by USB port, since both use
   the same CP2102 chip and serial number.
@@ -278,7 +262,7 @@ Launch files: `robot.launch.py` (base, EKF, LiDAR, SLAM, tiles, beacons), `write
 
 ### 8.1 Odometry fusion (EKF)
 
-The Extended Kalman Filter (robot_localization, 30 Hz, 2D mode) takes **forward speed from the
+The Extended Kalman Filter (robot_localization [3], 30 Hz, 2D mode) takes **forward speed from the
 encoders** and **turn rate from the gyro only**. Tracks skid when they turn, so encoder-derived
 turn rate is wrong. Fusing it made a straight drive read as a 22° turn and smeared the map.
 
@@ -288,7 +272,7 @@ than odometry.
 
 ### 8.2 SLAM
 
-**slam_toolbox** (online, asynchronous) builds a 5 cm occupancy grid from the **YDLIDAR G4**
+**slam_toolbox** [2] (online, asynchronous) builds a 5 cm occupancy grid from the **YDLIDAR G4**
 (360°, up to 12 m, 230 400 baud):
 
 - a new scan is processed every 0.1 m or 0.1 rad of motion;
@@ -303,7 +287,7 @@ frame, facing into the building.
 ### 9.1 Nav2
 
 - **Planner**: NavFn (grid Dijkstra/A*) on the global costmap built from the SLAM map.
-- **Controller**: Regulated Pure Pursuit at 0.15 m/s (slower driving gives cleaner SLAM with a
+- **Controller**: Regulated Pure Pursuit [5] at 0.15 m/s (slower driving gives cleaner SLAM with a
   5 Hz LiDAR), look-ahead 0.5 m, **rotate in place** whenever the heading error exceeds 20°,
   because the tracked robot cannot steer by arcs.
 - **Costmaps**: obstacle layer from the LiDAR, inflation 0.35 m, footprint 30 × 26 cm.
@@ -312,7 +296,7 @@ frame, facing into the building.
 
 ### 9.2 Frontier exploration
 
-`frontier_explorer` repeatedly picks the **nearest reachable frontier**: a free cell next to
+`frontier_explorer` repeatedly picks the **nearest reachable frontier** [6]: a free cell next to
 unknown space. "Nearest" is measured by **breadth-first search along free space** from the robot,
 not in a straight line, so a frontier behind a wall is not chosen first.
 
@@ -339,7 +323,7 @@ camera). It is built for low latency on a Pi 4:
 - a **capture thread** keeps only the newest frame, so frames never queue up;
 - the neural network runs in **its own thread**, at most about 3 times per second; between
   detections, the last boxes are reused;
-- **YOLOv8n-pose** at 320 × 320, exported to **NCNN** (the fast CPU format on ARM);
+- **YOLOv8n-pose** [7] at 320 × 320, exported to **NCNN** (the fast CPU format on ARM);
 - all analysis runs at 10 Hz or less, whatever the camera frame rate;
 - the annotated frames are served as an **MJPEG stream** on port 8090, which the Command Post can
   show next to the map.
@@ -401,7 +385,7 @@ With **two beacons left**, the Writer keeps them for events and goes back to the
 ### 11.3 The path between beacons
 
 `beacon_link` records the Writer's SLAM path since the last beacon, simplifies it with the
-**Ramer–Douglas–Peucker** algorithm (tolerance 10 cm) and turns each segment into **TURN** (signed
+**Ramer–Douglas–Peucker** [8] algorithm (tolerance 10 cm) and turns each segment into **TURN** (signed
 degrees, counter-clockwise positive) and **FORWARD** (cm) steps. Steps longer than 255 cm or turns
 beyond ±127° are split. Each step is rounded, and the rounding is carried into the next step, so
 the error does not build up along the chain.
@@ -454,7 +438,7 @@ The beacon firmware (`firmware/beacon`) builds for ESP32 and ESP8266 from the sa
 
 ## 13. The inside network: ESP-NOW mesh
 
-**ESP-NOW** is Espressif's connectionless protocol on the 802.11 radio: no access point, no
+**ESP-NOW** is Espressif's connectionless protocol [9] on the 802.11 radio: no access point, no
 association, frames of up to 250 bytes, about 1 ms latency. Every node in range hears every
 broadcast, so beacons join the mesh one by one, just by being switched on and dropped.
 
@@ -550,7 +534,7 @@ PEB-Inside is also the **origin (0, 0)** of the local frame: the Writer starts i
 firmware also supports a 2G SIM800L/SIM808 or a Wi-Fi hotspot, chosen at build time). It runs on
 two 18650 cells, since the modem draws 2 A peaks.
 
-It talks **MQTT** to a broker, one topic tree per entrance:
+It talks **MQTT** [10] to a broker, one topic tree per entrance:
 
 | Topic | Direction | Content |
 |---|---|---|
@@ -727,3 +711,19 @@ Command Post.
 | Networking | ESP-NOW mesh with TTL and dedup, UART framing, 4G LTE / GNSS modem (TinyGSM), MQTT with last will, MQTT over WebSockets |
 | Command Post | React 18, Vite, three.js, Leaflet (react-leaflet), mqtt.js |
 | Tools | Gazebo, Rust (terminal mesh monitor), Python test tools, GitHub Actions |
+
+## References
+
+<ol class="refs">
+<li>S. Macenski, T. Foote, B. Gerkey, C. Lalancette, and W. Woodall, “Robot Operating System 2: Design, architecture, and uses in the wild,” <i>Science Robotics</i>, vol. 7, no. 66, 2022.</li>
+<li>S. Macenski and I. Jambrecic, “SLAM Toolbox: SLAM for the dynamic world,” <i>Journal of Open Source Software</i>, vol. 6, no. 61, p. 2783, 2021.</li>
+<li>T. Moore and D. Stouch, “A generalized extended Kalman filter implementation for the Robot Operating System,” in <i>Proc. 13th Int. Conf. Intelligent Autonomous Systems (IAS-13)</i>, 2014.</li>
+<li>S. Macenski, F. Martín, R. White, and J. Ginés Clavero, “The Marathon 2: A navigation system,” in <i>Proc. IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)</i>, 2020.</li>
+<li>S. Macenski, S. Singh, F. Martín, and J. Ginés, “Regulated pure pursuit for robot path tracking,” <i>Autonomous Robots</i>, vol. 47, 2023.</li>
+<li>B. Yamauchi, “A frontier-based approach for autonomous exploration,” in <i>Proc. IEEE Int. Symp. Computational Intelligence in Robotics and Automation (CIRA)</i>, 1997, pp. 146–151.</li>
+<li>G. Jocher, A. Chaurasia, and J. Qiu, “Ultralytics YOLOv8,” 2023. [Online]. Available: https://github.com/ultralytics/ultralytics</li>
+<li>D. H. Douglas and T. K. Peucker, “Algorithms for the reduction of the number of points required to represent a digitized line or its caricature,” <i>Cartographica</i>, vol. 10, no. 2, pp. 112–122, 1973.</li>
+<li>Espressif Systems, “ESP-NOW,” <i>ESP-IDF Programming Guide</i>. [Online]. Available: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html</li>
+<li>OASIS, “MQTT Version 5.0,” OASIS Standard, Mar. 2019.</li>
+<li>R. R. Murphy, <i>Disaster Robotics</i>. Cambridge, MA, USA: MIT Press, 2014.</li>
+</ol>
