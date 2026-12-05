@@ -41,7 +41,7 @@ const SCENARIOS = {
     ],
     route: [[2.5, 0, 0], [5, 0, 1], [7.5, 0, 0], [10, 0, 0], [12.5, 0.6, 0], [13.3, 2.5, 0], [13.3, 5.0, 1],
             [11, 5.4, 0], [8.5, 5.4, 1], [6, 5.4, 0], [3.5, 5.4, 0], [1.5, 5.0, 0], [1.5, 2.5, 1], [0.5, 0.6, 0], [0, 0, 0]],
-    events: { 2: [3, 230], 3: [2, 200], 4: [4, 255] },   // victim alive, fire, unresponsive; 4 beacons = the magazine
+    events: { 2: [3, 230], 4: [4, 255] },   // B1 relay, B2 victim alive, B3 relay, B4 unresponsive (magazine of 4)
     silent: null, speed: 0.6, lidar: 6.0,
     mirror: true,   // drawn with the room on the left; at the real entrance the room is on the robot's RIGHT (-y)
   },
