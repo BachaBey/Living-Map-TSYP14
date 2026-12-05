@@ -43,6 +43,10 @@ class BaseBridge(Node):
         self.imu_frame = self.declare_parameter('imu_frame', 'imu_link').value
         # Turn off once an EKF (robot_localization) publishes odom -> base_link instead
         self.publish_tf = self.declare_parameter('publish_tf', True).value
+        # Turn-in-place pulses ("K <pwm> <cycle_ms> <min_on_ms> <full_mm_s>"), sent after every ESP32 reset.
+        # Short pulses with stops between them: the LiDAR (about 4-7 scans/s) gets still scans to match,
+        # and a 0.8 rad/s request turns at about a third of full speed. Empty = firmware default.
+        self.turn_pulses = self.declare_parameter('turn_pulses', 'K 235 1000 300 250').value
 
         self.target_left = 0.0
         self.target_right = 0.0
@@ -151,6 +155,8 @@ class BaseBridge(Node):
             elif parts and parts[0] == '#':
                 self.get_logger().info('ESP32: ' + ' '.join(parts[1:]))
                 self.rx_pub.publish(String(data=' '.join(parts)))
+                if self.turn_pulses and 'gyro calibrated' in raw.decode(errors='ignore'):
+                    self.on_esp32_tx(String(data=self.turn_pulses))   # after each reset
 
     def publish_imu(self, gyro, accel):
         imu = Imu()
