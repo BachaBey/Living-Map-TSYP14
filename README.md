@@ -35,7 +35,7 @@ Network Area).
 | User manual (1 page) | [docs/user_manual/Living_Map_User_Manual.pdf](docs/user_manual/Living_Map_User_Manual.pdf) |
 | Pitch slides | [docs/presentation/Living_Map_Pitch.pdf](docs/presentation/Living_Map_Pitch.pdf) |
 | Mission demo video | [docs/demo/demo_mission.mp4](docs/demo/demo_mission.mp4) · mission viewer [simulation/mission_viewer/LivingMap.exe](simulation/mission_viewer/LivingMap.exe) (Windows) |
-| Phase 1 report (LaTeX) | [docs/report/](docs/report/) |
+| Phase 1 report (October 2026, design stage; the final report describes the system as built) | [docs/report/Living_Map_Phase1_Report.pdf](docs/report/Living_Map_Phase1_Report.pdf) · LaTeX sources in [docs/report/](docs/report/) |
 | Radio frame format (single source of truth) | [docs/protocol/frame-format.md](docs/protocol/frame-format.md) |
 | Command Post ⇄ PEB-Outside (MQTT) | [command_post/MQTT_PROTOCOL.md](command_post/MQTT_PROTOCOL.md) |
 

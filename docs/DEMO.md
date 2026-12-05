@@ -56,7 +56,8 @@ Same script for tests: `fire`, `alive`, `dead`, `hold 15`.
 
 ## 3. Recording
 
-- OBS on the PC: capture the browser (Command Post + camera panel) full screen.
+- ShareX (or OBS) on the PC: record the browser window (Command Post + camera panel) as MP4.
+  ShareX: Capture → Screen recording, select the browser window; Shift + Print Screen starts and stops.
 - A phone films the robot in the area. Start both together; clap once to sync them.
 - One unbroken take of the key moment: robot finds the victim, stops, beacon drops, the beacon
   appears on the map.
