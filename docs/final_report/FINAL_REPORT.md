@@ -144,6 +144,7 @@ rack is moving is queued.
   (white = first aid, red = victim detected, amber = gas detected).
 - **Extinguisher-ball lane** (2 balls) with a servo door: the Executor stops about 1.9 m from the
   fire and rolls one ball into it.
+- **Flame sensor** at the front, to confirm a fire before rolling a ball.
 
 ![Writer exploded view](img/robot_exploded.png)
 
@@ -628,7 +629,7 @@ A **web application** (React 18 + Vite) that runs in any browser: laptop, tablet
    **PEB-Inside briefs it** with the event frames and the beacon chain leading to them.
 3. It marks the event **in progress** and drives **beacon to beacon** in drop order; the rising
    signal confirms each beacon.
-4. At the event it **checks again** with its own camera and gas sensor, then acts:
+4. At the event it **checks again** with its own camera, gas sensor and flame sensor, then acts:
 
 | Event | Action |
 |---|---|
