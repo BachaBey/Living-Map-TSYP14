@@ -51,6 +51,10 @@ ol.refs li::marker { content: "[" counter(list-item) "]  "; }
 .blk { break-inside: avoid; }
 .blk > :last-child { margin-bottom: 1.6mm; }
 .tblk { break-inside: avoid; }
+/* figures that follow each other sit side by side */
+.figrow { display: flex; gap: 5mm; align-items: flex-end; justify-content: center; break-inside: avoid; margin: 3mm 0 3.5mm; }
+.figrow figure { flex: 1 1 0; margin: 0; }
+.figrow figure img { max-height: 85mm; }
 li { break-inside: avoid; }
 """
 
@@ -113,7 +117,9 @@ def blocks(body):
         else:
             cur.append(part)
     flush()
-    return "".join(out)
+    html = "".join(out)
+    # two or more figures in a row -> one side-by-side row
+    return re.sub(r"(?:<figure>(?:(?!</figure>).)*</figure>\s*){2,}", lambda m: '<div class="figrow">' + m.group(0) + "</div>", html, flags=re.S)
 
 
 def main():
