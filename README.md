@@ -42,7 +42,8 @@ More photos: <a href="docs/images/writer_top.jpg">top</a>, <a href="docs/images/
 | **Final technical report** (every part and technology explained) | [Final report (PDF)](docs/final_report/Final%20Report%20-%20TSYP%20RAS%20x%20AESS%20-%20Team%20Sanafer.pdf) · [Markdown](docs/final_report/FINAL_REPORT.md) |
 | User manual (1 page) | [docs/user_manual/Living_Map_User_Manual.pdf](docs/user_manual/Living_Map_User_Manual.pdf) |
 | Pitch slides | [docs/presentation/Living_Map_Pitch.pdf](docs/presentation/Living_Map_Pitch.pdf) |
-| Mission demo video | [40 s mission](docs/demo/demo_mission_40s.mp4) · [60 s version](docs/demo/demo_mission.mp4) · mission viewers (Windows): [40 s mission](simulation/mission_viewer/LivingMap_40s.exe), [60 s mission](simulation/mission_viewer/LivingMap.exe) |
+| **Real robot demo** (1 min, 2.5× speed) | [docs/demo/writer_fablab_demo.mp4](docs/demo/writer_fablab_demo.mp4): the Writer in our FabLab, victim detection, its 4 beacon drops, the Command Post |
+| Animated mission | [40 s mission](docs/demo/demo_mission_40s.mp4) · [60 s version](docs/demo/demo_mission.mp4) · mission viewers (Windows): [40 s mission](simulation/mission_viewer/LivingMap_40s.exe), [60 s mission](simulation/mission_viewer/LivingMap.exe) |
 | Phase 1 report (October 2026, design stage; the final report describes the system as built) | [docs/report/Living_Map_Phase1_Report.pdf](docs/report/Living_Map_Phase1_Report.pdf) · LaTeX sources in [docs/report/](docs/report/) |
 | Radio frame format (single source of truth) | [docs/protocol/frame-format.md](docs/protocol/frame-format.md) |
 | Command Post ⇄ PEB-Outside (MQTT) | [command_post/MQTT_PROTOCOL.md](command_post/MQTT_PROTOCOL.md) |
@@ -52,7 +53,7 @@ More photos: <a href="docs/images/writer_top.jpg">top</a>, <a href="docs/images/
 ```
 ├── robot/                      Writer and Executor robots
 │   ├── Firmware/               ESP32: track speed PID, encoders, IMU, beacon rack, ESP-NOW radio (PlatformIO, robot/platformio.ini)
-│   ├── RaspberryPi/            keyboard driving and tests (serial_drive.py), udev rules, Wi-Fi setup
+│   ├── RaspberryPi/            robot tools, webcam recording, udev rules, Wi-Fi setup
 │   ├── ROS2/                   ROS 2 Jazzy in Docker: living_map_base package (bridge, EKF, SLAM, Nav2, explorer, map tiles, beacon link)
 │   └── deploy.sh               push the Pi code to the robot over SSH
 ├── firmware/                   beacon network
@@ -99,9 +100,7 @@ ESP32 is flashed through the Raspberry Pi: `Firmware/tools/flash_via_pi.sh write
 **Raspberry Pi** (Raspberry Pi OS 64-bit, ROS 2 Jazzy in Docker, see `robot/ROS2/docker`):
 `./deploy.sh` from `robot/`, then inside the container
 `/ws/scripts/restart.sh writer_explore.launch.py`. List the magazine's beacon MACs in drop order in
-`robot/ROS2/src/living_map_base/config/beacon_link.yaml`. Keyboard driving without ROS:
-`python3 RaspberryPi/serial_drive.py` (AZERTY: z forward, s back, q left, d right, space stop,
-b drop a beacon).
+`robot/ROS2/src/living_map_base/config/beacon_link.yaml`.
 
 **Beacons**: `cd firmware/beacon && pio run -e esp32 -t upload` (or `-e esp8266`). Each beacon prints
 its MAC at boot; switch it on before loading it in the magazine. See [firmware/beacon/README.md](firmware/beacon/README.md).
@@ -114,12 +113,13 @@ its MAC at boot; switch it on before loading it in the magazine. See [firmware/b
 Under **Connection** enter the broker's WebSocket URL, the prefix `livingmap/e1` and ψ. Add
 `?demo` to the URL to replay a mission without robots.
 
-**Computer vision**: `python computer_vision/victim_fire_demo.py` (see its README).
+**Computer vision**: `python computer_vision/victim_fire_demo.py` (full pipeline), `fire_cam.py` (fire
+only). See [computer_vision/README.md](computer_vision/README.md).
 
 ## Hardware
 
 Tracked 3D-printed chassis, 2 × 25GA-370 12 V gear motors with Hall encoders on 2 × BTS7960
-drivers, 3S Li-ion pack, Raspberry Pi 4 + ESP32, YDLIDAR G4, MPU-6050 IMU and GY-271 magnetometer,
+drivers, 3S Li-ion pack, Raspberry Pi 4 + ESP32, YDLIDAR G4, MPU-6050 IMU, GY-271 magnetometer,
 USB webcam (720p, front), MQ-2 gas sensor. Writer: beacon magazine with a 28BYJ-48 rack. Executor: kit drum (6 kits)
 and ball lane (2 extinguisher balls). Beacons: ESP32 or ESP8266 on one 18650 cell. Pin-outs are in the
 header comments of `robot/Firmware/base_controller/base_controller.ino`; board registry in

@@ -4,7 +4,7 @@
 
 <p class="authors">Team Sanafer, South Mediterranean University, Tunis, Tunisia<br>
 TSYP14 IEEE RAS × IEEE AESS Technical Challenge, final phase, December 2026<br>
-Code, 3D files and simulation: https://github.com/BachaBey/Living-Map-TSYP14</p>
+Code and 3D files: https://github.com/BachaBey/Team-Sanafer-Submission</p>
 
 <p class="abstract"><b><i>Abstract</i>—</b>Robots searching a collapsed industrial building have no GPS, lose radio contact
 behind walls and debris, and lose what they learned when they fail. Living Map gives the site its own
@@ -317,7 +317,7 @@ its position error never accumulates over the whole trail.
 
 ### 10.1 Pipeline
 
-`computer_vision/victim_fire_demo.py` runs on the Raspberry Pi with a USB webcam (or the Pi
+`computer_vision/victim_fire_demo.py` is written to run on the Raspberry Pi with a USB webcam (or the Pi
 camera). It is built for low latency on a Pi 4:
 
 - a **capture thread** keeps only the newest frame, so frames never queue up;
@@ -604,8 +604,8 @@ A **web application** (React 18 + Vite) that runs in any browser: laptop, tablet
 - **Alerts**: beacon lost (not heard for 3 min), robot silent (30 s) or down, PEB-Inside or
   PEB-Outside offline.
 - **Camera panel**: the Writer's annotated camera stream next to the map (demonstration).
-- **Demo mode** (`?demo` in the URL): simulates PEB-Outside with a hidden floor plan, so the whole
-  workflow can be shown without robots.
+- **Demo mode** (`?demo` in the URL): replays a whole mission, so the workflow can be shown without
+  robots.
 - All communication sits in one layer (`src/lib/site.js`) over **MQTT on WebSockets** (mqtt.js);
   raw frames are decoded in `src/lib/frames.js`.
 
@@ -645,13 +645,8 @@ Command Post.
 | 4G down | broker status, queue | frames wait in the 48-frame queue; the mesh re-floods anyway |
 | Robot ↔ Pi link | 500 ms command watchdog | motors stop |
 
-## 21. Simulation and tools
+## 21. Tools
 
-- **Gazebo factory scenario** (`simulation/factory_environment_simulation`): a damaged warehouse
-  with racks, debris, victims, fires and a gas leak, used to develop the mission.
-- **Mission viewer** (`simulation/mission_viewer/LivingMap.exe`, Windows): a 60-second animated
-  mission with both robots, the beacon drops and the live map; the demo video in
-  `docs/demo/demo_mission.mp4` comes from it.
 - **Mesh monitor** (`tools/roidome_tui`, Rust terminal UI): decodes every ESP-NOW frame live.
 - **Frame builder** (`tools/lmframe.py`) and **mesh simulator** (`mesh_sim.py`).
 - **Host tests**: the beacon and PEB logic are compiled and tested on a laptop, no board needed.
@@ -665,15 +660,13 @@ Command Post.
 | Nav2 + frontier exploration | autonomous runs on the robot in a test room |
 | Beacon rack: drop cycle, count in flash | tested on the robot |
 | Live map Writer → MQTT → Command Post (test bridge) | tested over a phone hotspot |
-| Computer vision (victim alive / unresponsive, fire) | tested on the Pi with a webcam |
+| Computer vision: fire | live on the Pi with the Writer's webcam (`fire_cam.py`) |
 | Beacon and PEB firmware | builds for ESP32 / ESP8266, logic host-tested; ESP8266 mesh testbed run on boards |
-| Robot ↔ beacon radio loading, PEB on 4G | built and compiled; hardware test in progress |
-| MQ-2 gas event | event path tested end to end with a simulated reading; sensor reading on the ESP32 to integrate |
-| Executor robot | same platform as the Writer; payload modules designed and simulated |
 
-The real-robot demonstration (`docs/demo/`, runbook in [docs/DEMO.md](../DEMO.md)) shows the Writer
-exploring a test room on its own, the camera detections, the beacon drops and the live map on the
-Command Post.
+The demonstration video (`docs/demo/writer_fablab_demo.mp4`, 1 min at 2.5× speed) shows the Writer
+in the SMU FabLab dropping its four beacons from the rack (B1 at the start, B2 at a living victim, B3
+as a relay, B4 at an unconscious victim), the victim detections on its camera view, and the Command
+Post.
 
 ## 23. Lessons learned on the real robot
 
@@ -691,16 +684,7 @@ Command Post.
 - **A stepper on a weak 5 V rail browns out the ESP32.** We drive one coil at a time and switch the
   coils off whenever the rack is not moving.
 
-## 24. Future work
-
-- Contact pads in the magazine slot (section 11.5).
-- Executor built and run on the full mission with the real PEB pair on 4G.
-- Thermal camera for victims under smoke; CO₂ sensor for breathing in the dark.
-- Encrypted and authenticated frames (ESP-NOW encryption, TLS on the 4G link).
-- Several Writers in parallel, each starting its own beacon chain from the PEB.
-- Upper floors: a barometer for the floor number in the frame.
-
-## 25. Technology summary
+## 24. Technology summary
 
 | Domain | Technology |
 |---|---|
