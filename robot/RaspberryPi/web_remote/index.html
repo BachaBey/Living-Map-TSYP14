@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Writer remote</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: system-ui, Arial, sans-serif; touch-action: none; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 15px; }
+  header b { font-size: 17px; }
+  #rec { border: 0; border-radius: 18px; padding: 8px 14px; font-weight: 700; font-size: 14px; background: #333; color: #eee; }
+  #rec.on { background: #c62828; color: #fff; }
+  #rec.on::before { content: "● "; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  #view { position: relative; background: #000; flex: none; }
+  #view img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: contain; }
+  #view .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 14px; }
+  #status { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.6); padding: 3px 8px; border-radius: 6px; font-size: 13px; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 6px 12px 14px; gap: 8px; min-height: 0; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; width: min(78vw, 300px); aspect-ratio: 1; margin: 0 auto; }
+  .pad button { border: 0; border-radius: 16px; background: #2b2b2b; color: #fff; font-size: 30px; }
+  .pad button.active { background: #1e88e5; }
+  .pad .stop { background: #444; font-size: 15px; font-weight: 700; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row label { font-size: 14px; white-space: nowrap; }
+  input[type=range] { flex: 1; height: 32px; }
+  #beacon { border: 0; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 700; background: #f9a825; color: #111; width: 100%; }
+  #beacon:active { background: #fdd835; }
+  @media (orientation: landscape) {
+    body { flex-direction: row; flex-wrap: wrap; }
+    header { width: 100%; }
+    #view { width: 58%; height: calc(100% - 50px); }
+    #view img { height: 100%; aspect-ratio: auto; }
+    main { width: 42%; height: calc(100% - 50px); }
+    .pad { width: min(38vw, 52vh); }
+  }
+</style>
+</head>
+<body>
+<header><b>Writer remote</b><button id="rec">REC</button></header>
+<div id="view"><img id="cam" alt=""><div class="msg" id="camMsg">Connecting to the camera…</div><div id="status">stopped</div></div>
+<main>
+  <div class="pad">
+    <span></span><button data-v="1" data-w="0">▲</button><span></span>
+    <button data-v="0" data-w="1">⟲</button><button class="stop" id="stopBtn">STOP</button><button data-v="0" data-w="-1">⟳</button>
+    <span></span><button data-v="-1" data-w="0">▼</button><span></span>
+  </div>
+  <div class="row"><label>Speed <b id="spdTxt">0.15</b> m/s</label><input id="spd" type="range" min="0.05" max="0.30" step="0.05" value="0.15"></div>
+  <button id="beacon">DROP BEACON</button>
+</main>
+<script>
+const TURN = 0.8;            // rad/s, like the keyboard teleop
+let move = null, timer = null;
+const $ = id => document.getElementById(id);
+const post = url => fetch(url, { method: 'POST' }).catch(() => {});
+const speed = () => parseFloat($('spd').value);
+
+function send() {
+  if (!move) return;
+  post(`/cmd?vx=${(move.v * speed()).toFixed(3)}&wz=${(move.w * TURN).toFixed(3)}`);
+}
+function start(btn) {
+  move = { v: +btn.dataset.v, w: +btn.dataset.w };
+  document.querySelectorAll('.pad button').forEach(b => b.classList.toggle('active', b === btn));
+  $('status').textContent = { '1,0': 'forward', '-1,0': 'backward', '0,1': 'turn left', '0,-1': 'turn right' }[`${move.v},${move.w}`];
+  send(); clearInterval(timer); timer = setInterval(send, 150);
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+function stop() {
+  move = null; clearInterval(timer); timer = null;
+  document.querySelectorAll('.pad button').forEach(b => b.classList.remove('active'));
+  $('status').textContent = 'stopped';
+  post('/stop');
+}
+document.querySelectorAll('.pad button[data-v]').forEach(btn => {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); start(btn); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, stop));
+});
+$('stopBtn').addEventListener('pointerdown', stop);
+document.addEventListener('visibilitychange', () => document.hidden && stop());
+window.addEventListener('blur', stop);
+$('spd').addEventListener('input', () => $('spdTxt').textContent = speed().toFixed(2));
+
+$('beacon').addEventListener('click', () => {
+  post('/beacon'); $('status').textContent = 'beacon dropped';
+  if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+});
+
+function showState(s) {
+  $('rec').classList.toggle('on', s.rec);
+  $('rec').textContent = s.rec ? `REC ${Math.floor(s.rec_s / 60)}:${String(s.rec_s % 60).padStart(2, '0')}` : 'REC';
+  if (s.cam_error) $('camMsg').textContent = 'Camera: ' + s.cam_error;
+}
+$('rec').addEventListener('click', async () => {
+  const on = !$('rec').classList.contains('on');
+  $('rec').textContent = on ? 'starting…' : 'saving…';
+  try { showState(await (await fetch(`/rec?on=${on ? 1 : 0}`, { method: 'POST' })).json()); } catch (e) {}
+  reconnect();
+});
+setInterval(async () => { try { showState(await (await fetch('/state')).json()); } catch (e) {} }, 1000);
+
+function reconnect() { $('cam').src = '/stream?t=' + Date.now(); }
+$('cam').onload = () => $('camMsg').style.display = 'none';
+$('cam').onerror = () => { $('camMsg').style.display = 'flex'; setTimeout(reconnect, 2000); };
+reconnect();
+</script>
+</body>
+</html>
