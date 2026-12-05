@@ -382,10 +382,10 @@ export class Site {
     this.emit();
   }
 
-  startDemo() {
+  startDemo(scenario) {
     this.disconnect();
     this.reset();
-    this.demo = startDemo(this.handle, msg => { this.log(msg); this.emit(); });
+    this.demo = startDemo(this.handle, msg => { this.log(msg); this.emit(); }, scenario);
     this.log('DEMO started: simulated PEB-Outside messages, no broker');
     this.emit();
   }

@@ -12,9 +12,10 @@ if (params.get('broker')) {
   site.connect({ url: params.get('broker'), prefix: params.get('prefix') || site.settings.prefix });
 }
 
-// index.html?demo starts the demo and the Writer's exploration on its own (handy for the pitch)
+// index.html?demo starts the demo and the Writer's exploration on its own (handy for the pitch);
+// ?demo=fablab plays our FabLab demonstration circuit
 if (params.has('demo')) {
-  site.startDemo();
+  site.startDemo(params.get('demo') || 'building');
   setTimeout(() => site.sendOrder(1, MISSION.EXPLORE, 'explore'), 1500);
 }
 

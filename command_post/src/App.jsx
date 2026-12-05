@@ -32,7 +32,7 @@ export default function App() {
       <header className="topbar">
         <h1>Living Map <span>Command Post</span></h1>
         <div className="status">
-          {site.demo && <span className="badge-demo">DEMO DATA</span>}
+          {site.demo && <span className="badge-demo">SIMULATION</span>}
           <span className={`pill ${peb.tone}`}>{peb.text}</span>
           <span className={`pill ${broker.tone}`}>{broker.text}</span>
         </div>
